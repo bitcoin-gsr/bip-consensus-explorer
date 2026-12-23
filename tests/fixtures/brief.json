@@ -1,0 +1,51 @@
+{
+  "slug": "example",
+  "bip": null,
+  "title": "Example proposal",
+  "group": "other",
+  "authors": ["A. Author"],
+  "specUrl": "https://github.com/example/spec",
+  "summary": "A made-up proposal used only by the tests.",
+  "technicalSummary": "It adds one rule. A spend costs 400 WU.",
+  "status": {
+    "specification": "Draft text in a personal repository.",
+    "implementation": "No implementation found.",
+    "testNetworks": "None.",
+    "mainnet": "Not activated; no activation method specified.",
+    "sourceIds": ["s1"]
+  },
+  "evidence": [
+    {"dimension": "specification", "level": "partial", "confidence": "high", "finding": "A draft exists.", "sourceIds": ["s1"]},
+    {"dimension": "implementation", "level": "none", "confidence": "medium", "finding": "Nothing found.", "sourceIds": []},
+    {"dimension": "testing", "level": "none", "confidence": "medium", "finding": "Nothing found.", "sourceIds": []},
+    {"dimension": "review", "level": "early", "confidence": "low", "finding": "One reply.", "sourceIds": ["s2"]},
+    {"dimension": "positions", "level": "early", "confidence": "medium", "finding": "Two people.", "sourceIds": ["s2", "s3"]},
+    {"dimension": "activation", "level": "none", "confidence": "high", "finding": "None specified.", "sourceIds": ["s1"]}
+  ],
+  "positions": [
+    {"id": "alice", "name": "Alice Example", "handle": "alice", "stance": "for", "summary": "Wants it as proposed.", "quote": "I think this is ready as written", "sourceId": "s2", "date": "2026-11-02", "judgement": null, "isAuthor": false},
+    {"id": "bob", "name": "Bob Example", "handle": null, "stance": "against_part", "summary": "Objects to the limit.", "quote": "the limit is set too high <for> me", "sourceId": "s3", "date": "2026-11-05", "judgement": "He did not reject the rest; nearest alternative is conditional.", "isAuthor": false},
+    {"id": "author", "name": "A. Author", "handle": "aa", "stance": "for", "summary": "Explains the motivation.", "quote": "we propose this rule", "sourceId": "s2", "date": "2026-10-01", "judgement": null, "isAuthor": true}
+  ],
+  "settled": [
+    {"point": "The rule is a soft fork.", "quote": "nobody disputes it is a soft fork", "by": "alice", "sourceId": "s2"}
+  ],
+  "open": [
+    {"point": "Where the limit is set.", "quote": "the limit is set too high", "by": "bob", "sourceId": "s3"},
+    {"point": "Whether it ships alone."}
+  ],
+  "arguments": {
+    "for": [{"title": "Simple", "summary": "One rule.", "sourceIds": ["s1"], "positionIds": ["alice"]}],
+    "against": [{"title": "Limit", "summary": "Too high.", "sourceIds": ["s3"], "positionIds": ["bob"]}]
+  },
+  "developments": [
+    {"date": "2026-11-05", "title": "Limit questioned", "summary": "Bob objected to the limit.", "sourceId": "s3"}
+  ],
+  "sources": [
+    {"id": "s1", "title": "Draft text", "kind": "repo", "url": "https://github.com/example/spec", "author": null, "date": "2026-10-01", "summary": "The draft."},
+    {"id": "s2", "title": "Alice on the draft", "kind": "delving", "url": "https://delvingbitcoin.org/t/example/1/2", "author": "alice", "date": "2026-11-02", "summary": "Support."},
+    {"id": "s3", "title": "Bob on the limit", "kind": "mailing-list", "url": "https://gnusha.org/pi/bitcoindev/example/", "author": "bob", "date": "2026-11-05", "summary": "Objection."}
+  ],
+  "gaps": ["No implementation was found."],
+  "compiled": {"by": "test", "date": "2026-12-22", "reviewedBy": null, "quotesCheckedAt": null}
+}

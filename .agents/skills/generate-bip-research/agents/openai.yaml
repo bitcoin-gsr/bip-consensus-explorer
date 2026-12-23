@@ -1,0 +1,4 @@
+interface:
+  display_name: "BIP Research Generator"
+  short_description: "Generate validated BIP research with Terra agents"
+  default_prompt: "Use $generate-bip-research to generate source-backed research for a BIP."
