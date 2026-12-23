@@ -1,0 +1,1036 @@
+{
+  "slug": "script-upgrade",
+  "title": "Should Bitcoin Script be upgraded?",
+  "question": "And if so, how? Six approaches side by side, and where named people stand, in their own words.",
+  "stage": "First draft. The people here are the ones checked so far, not everyone who has spoken. More are to come.",
+  "background": "Bitcoin Script decides who can spend a coin. In 2010 many of its opcodes were switched off because a short script could use too much memory or time, and the limits set then still apply. For years the debate was about which single opcode to add next. In 2026 it widened, because post-quantum signatures do not fit into today's 520-byte elements and several designs now replace or extend the whole language. The approaches are ordered from the least to the most change to today's interpreter; the three new languages are in alphabetical order.",
+  "views": [
+    {
+      "key": "how",
+      "label": "How it works",
+      "note": "What runs a script, how a script repeats a step, and what it can see of the transaction that spends the coin.",
+      "columns": [
+        {
+          "key": "machine",
+          "label": "Machine"
+        },
+        {
+          "key": "repeat",
+          "label": "Repeating a step"
+        },
+        {
+          "key": "tx",
+          "label": "Reading the transaction"
+        }
+      ]
+    },
+    {
+      "key": "cost",
+      "label": "What limits it",
+      "note": "Every node runs every script, so each design needs a rule that stops a script from taking too long or too much memory.",
+      "columns": [
+        {
+          "key": "compute",
+          "label": "Computation"
+        },
+        {
+          "key": "memory",
+          "label": "Memory per input"
+        }
+      ]
+    },
+    {
+      "key": "status",
+      "label": "How far along",
+      "note": "Where the text lives and where the code runs today. None of the changes is active on Bitcoin mainnet.",
+      "columns": [
+        {
+          "key": "spec",
+          "label": "Specification"
+        },
+        {
+          "key": "runs",
+          "label": "Runs on"
+        }
+      ]
+    }
+  ],
+  "approaches": [
+    {
+      "key": "as-is",
+      "name": "Leave Script as it is",
+      "by": "No proposal needed",
+      "summary": "Keep today's rules. New features are built from signatures, timelocks and hashes, or outside the chain.",
+      "cells": {
+        "machine": "Today's stack machine",
+        "repeat": "Written out each time",
+        "tx": "Only through a signature",
+        "compute": "Signature checks are budgeted. Hashing and other steps are limited only by script size",
+        "memory": "1,000 elements of up to 520 bytes, about 520 kB",
+        "spec": "BIP 342 for Tapscript",
+        "runs": "Bitcoin mainnet"
+      },
+      "links": [
+        {
+          "label": "BIP 342",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0342.mediawiki"
+        }
+      ],
+      "positions": [
+        {
+          "id": "fiatjaf",
+          "name": "fiatjaf",
+          "handle": "fiatjaf",
+          "stance": "against",
+          "summary": "Says that spacechains and statechains were not built or stayed limited because the soft forks they need were always years away.",
+          "quote": "not doing anything has costs in lost opportunities and invisible risks",
+          "sourceId": "fiatjaf-cost",
+          "date": "2025-06-21",
+          "judgement": "They write about the cost of inaction in support of CTV with CSFS, and do not claim that a soft fork would now lead to those projects. The nearest alternative is not to list them here.",
+          "isAuthor": false
+        }
+      ]
+    },
+    {
+      "key": "opcodes",
+      "name": "Small opcode sets",
+      "by": "CTV, TEMPLATEHASH, CSFS, OP_CAT, CCV and others, by different authors",
+      "summary": "Add one opcode, or a few that work together, to today's Script. Each does one job and is reviewed on its own.",
+      "cells": {
+        "machine": "Today's stack machine with one or a few more opcodes",
+        "repeat": "Written out each time",
+        "tx": "A fixed hash of the transaction (CTV, TEMPLATEHASH) or checks on one output (CCV)",
+        "compute": "Today's rules. Each BIP settles the cost of its own opcode",
+        "memory": "Today's limits",
+        "spec": "BIPs 119, 347, 348, 349, 442, 443, 446 and 448",
+        "runs": "Bitcoin Inquisition signet: BIPs 119, 347, 348, 349 and 446"
+      },
+      "links": [
+        {
+          "label": "BIP 119 CTV",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0119.mediawiki"
+        },
+        {
+          "label": "BIP 347 OP_CAT",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0347.mediawiki"
+        },
+        {
+          "label": "BIP 348 CSFS",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0348.md"
+        },
+        {
+          "label": "BIP 443 CCV",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0443.mediawiki"
+        },
+        {
+          "label": "BIP 448 bundle",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0448.md"
+        },
+        {
+          "label": "Inquisition 29.4",
+          "url": "https://github.com/bitcoin-inquisition/bitcoin/releases/tag/v29.4-inq"
+        }
+      ],
+      "positions": [
+        {
+          "id": "poinsot",
+          "name": "Antoine Poinsot",
+          "handle": "darosior",
+          "stance": "for",
+          "summary": "Calls committing to the next transaction and checking a signature on any message a good stopping point for a soft fork, and asks that broader powers first show an important use.",
+          "quote": "These capabilities are simple and modular. They are well understood and present a low risk of enabling unwanted behaviour.",
+          "sourceId": "poinsot-stop",
+          "date": "2025-06-23",
+          "judgement": "The statement is about two capabilities, not about every opcode in this row. Co-author of BIP 446 and BIP 448.",
+          "isAuthor": true
+        },
+        {
+          "id": "sanders",
+          "name": "Greg Sanders",
+          "handle": "instagibbs",
+          "stance": "for",
+          "summary": "Signed the same case together with Antoine Poinsot: two small capabilities are enough for now, and further research stays open.",
+          "quote": "These capabilities are simple and modular. They are well understood and present a low risk of enabling unwanted behaviour.",
+          "sourceId": "poinsot-stop",
+          "date": "2025-06-23",
+          "judgement": "Co-signed text. It covers two capabilities, not every opcode in this row. Co-author of BIP 446 and BIP 448.",
+          "isAuthor": true
+        },
+        {
+          "id": "roose",
+          "name": "Steven Roose",
+          "handle": "stevenroose",
+          "stance": "for",
+          "summary": "Started the thread asking for CTV with CSFS as a first step, then moved to TEMPLATEHASH with CSFS and INTERNALKEY. Would leave TXHASH, CCV and GSR for later upgrades.",
+          "quote": "The two core capabilities we are enabling with this softfork are \"next tx commitment\" and \"re-bindable signatures\".",
+          "sourceId": "roose-bundle",
+          "date": "2025-07-14",
+          "judgement": "The post argues for one bundle, not for every opcode in this row. Co-author of BIP 446 and BIP 448.",
+          "isAuthor": true
+        },
+        {
+          "id": "heilman",
+          "name": "Ethan Heilman",
+          "handle": "EthanHeilman",
+          "stance": "for",
+          "summary": "Wants OP_CAT, both for everyday scripts and because its use would show what a later Script replacement needs.",
+          "quote": "Merging a low implementation complexity opcode like OP_CAT (BIP-347) would provide useful data to inform a Bitcoin Script replacement.",
+          "sourceId": "heilman-cat",
+          "date": "2025-06-25",
+          "judgement": "The statement is about OP_CAT only. Co-author of BIP 347.",
+          "isAuthor": true
+        },
+        {
+          "id": "obeirne",
+          "name": "James O'Beirne",
+          "handle": "jamesob",
+          "stance": "for",
+          "summary": "Sent the open letter that asks for review and activation of CTV and CSFS.",
+          "quote": "We believe that the best next step for bitcoin would be to activate OP_CHECKTEMPLATEVERIFY (CTV, BIP-119) and OP_CHECKSIGFROMSTACK (CSFS, BIP-348).",
+          "sourceId": "obeirne-letter",
+          "date": "2025-06-09",
+          "judgement": "The letter speaks for all its signers and names two opcodes.",
+          "isAuthor": false
+        },
+        {
+          "id": "corallo",
+          "name": "Matt Corallo",
+          "handle": "TheBlueMatt",
+          "stance": "against_part",
+          "summary": "Objects to committing only to one exact next transaction. Wants a flexible hash of chosen transaction fields (TXHASH), so that a later fork does not replace this one.",
+          "quote": "Taking a more myopic view of the present and ignoring the future results in us doing one thing today, then effectively replacing it later",
+          "sourceId": "corallo-stop",
+          "date": "2025-06-24",
+          "judgement": "They support adding features to Script and object to how narrow this set is. The nearest alternative is conditional.",
+          "isAuthor": false
+        },
+        {
+          "id": "towns",
+          "name": "Anthony Towns",
+          "handle": "ajtowns",
+          "stance": "against_part",
+          "summary": "Finds the claimed uses of CTV poorly shown in practice and its limits on recursion unjustified. Prefers a simplified TXHASH, with CSFS and OP_CAT.",
+          "quote": "discarding BIP 119 entirely and starting from scratch with an equally expressive and more efficient simplified TXHASH BIP could be a good option",
+          "sourceId": "towns-ctv",
+          "date": "2025-03-12",
+          "judgement": "The objection is to BIP 119. They speak well of CSFS and OP_CAT in the same post.",
+          "isAuthor": false
+        }
+      ]
+    },
+    {
+      "key": "gsr",
+      "name": "GSR",
+      "by": "Rusty Russell and Julian Moik",
+      "summary": "Keep the stack machine, bring back the disabled opcodes with higher limits in a new leaf version, and charge every operation against a budget. Full name: Great Script Restoration.",
+      "cells": {
+        "machine": "Today's stack machine with disabled opcodes re-enabled, big numbers and higher limits",
+        "repeat": "Macros, written once and expanded before the script runs",
+        "tx": "Any field, with OP_TX",
+        "compute": "Every operation is charged against a budget set by transaction weight (varops)",
+        "memory": "8 MB of stack, up to 4 MB per element",
+        "spec": "BIPs 440 and 441, plus three companion drafts under review",
+        "runs": "A Bitcoin Core fork and a custom signet"
+      },
+      "links": [
+        {
+          "label": "BIP 440",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0440.mediawiki"
+        },
+        {
+          "label": "BIP 441",
+          "url": "https://github.com/bitcoin/bips/blob/master/bip-0441.mediawiki"
+        },
+        {
+          "label": "Companion drafts",
+          "url": "https://github.com/bitcoin/bips/pull/2360"
+        },
+        {
+          "label": "Overview",
+          "url": "https://gnusha.org/pi/bitcoindev/34b14b4f-7dce-466e-9d80-1af3b465c40fn@googlegroups.com/"
+        },
+        {
+          "label": "Test network",
+          "url": "https://github.com/bitcoin-gsr/gsr-net"
+        }
+      ],
+      "positions": [
+        {
+          "id": "russell",
+          "name": "Rusty Russell",
+          "handle": "rustyrussell",
+          "stance": "for",
+          "summary": "Submitted the first two documents as BIPs. Sets costs so that no block takes longer to validate than the slowest one possible today.",
+          "quote": "This follows our conservative approach to make the worst-case validation times no worse than they are presently, on any viable hardware.",
+          "sourceId": "russell-bips",
+          "date": "2026-03-12",
+          "judgement": null,
+          "isAuthor": true
+        },
+        {
+          "id": "moik",
+          "name": "Julian Moik",
+          "handle": "Julian",
+          "stance": "for",
+          "summary": "Wants to fix the missing cost accounting rather than work around it. If all of GSR is too ambitious, would start with BIP 440 and higher limits only.",
+          "quote": "Script has arbitrary fixed limits and no real accounting for compute.",
+          "sourceId": "moik-pq",
+          "date": "2026-11-27",
+          "judgement": "Runs this site.",
+          "isAuthor": true
+        },
+        {
+          "id": "towns",
+          "name": "Anthony Towns",
+          "handle": "ajtowns",
+          "stance": "against_part",
+          "summary": "Objects to taking today's slowest block as the target: slow blocks would no longer need an attacker, because useful scripts could fill the budget. Proposed roughly 13,000 signature checks per block instead of 80,000. In November 2026 called the budget itself \"obviously the right approach\" for scripts that do clever things with much data.",
+          "quote": "the latter case you're vulnerable to everyone who comes up with new logic they want to deploy",
+          "sourceId": "towns-target",
+          "date": "2025-12-18",
+          "judgement": "They object to the size of the budget, not to having one. The nearest alternative is conditional.",
+          "isAuthor": false
+        },
+        {
+          "id": "sanders",
+          "name": "Greg Sanders",
+          "handle": "instagibbs",
+          "stance": "against_part",
+          "summary": "Worries that ordinary blocks could come close to the limit once scripts are useful enough, so the limit should be a load that nodes are happy with every time.",
+          "quote": "I think in that case, the budget should be lowered to whatever worst case target we would have in mind.",
+          "sourceId": "sanders-target",
+          "date": "2025-11-14",
+          "judgement": "They object to the size of the budget and do not reject the rest. The nearest alternative is conditional.",
+          "isAuthor": false
+        },
+        {
+          "id": "wuille",
+          "name": "Pieter Wuille",
+          "handle": "sipa",
+          "stance": "against_part",
+          "summary": "Finds a varops budget conceptually right and wants something like it for a longer-term migration, but not in the near-term change for post-quantum signatures.",
+          "quote": "We need a focused change that adds the ability for PQC branches, not rethink the functionality and costs of Script in general.",
+          "sourceId": "wuille-pq",
+          "date": "2026-12-01",
+          "judgement": "They object to the timing and scope. The post is about the varops budget, not about all of GSR.",
+          "isAuthor": false
+        }
+      ]
+    },
+    {
+      "key": "bll",
+      "name": "bll and symbll",
+      "by": "Anthony Towns",
+      "summary": "Replace the stack language with a small Lisp in a new leaf version. symbll is the readable language that compiles to bll.",
+      "cells": {
+        "machine": "Lisp expressions over lists",
+        "repeat": "Recursion",
+        "tx": "Fields of the transaction, with a tx opcode",
+        "compute": "Must be metered. Costs are not set yet",
+        "memory": "Must be metered. Limits are not set yet",
+        "spec": "No BIP. Described on Delving Bitcoin",
+        "runs": "An interactive shell (bllsh)"
+      },
+      "links": [
+        {
+          "label": "The idea",
+          "url": "https://delvingbitcoin.org/t/btc-lisp-as-an-alternative-to-script/682/1"
+        },
+        {
+          "label": "bllsh",
+          "url": "https://github.com/ajtowns/bllsh"
+        }
+      ],
+      "positions": [
+        {
+          "id": "towns",
+          "name": "Anthony Towns",
+          "handle": "ajtowns",
+          "stance": "research",
+          "summary": "Built it to learn what a Lisp for transactions makes possible and how hard it is to maintain. Later posts compare it with other designs without asking for activation.",
+          "quote": "this is just about exploring the possibility of using lisp as a tapscript alternative, not more complex changes",
+          "sourceId": "towns-lisp",
+          "date": "2024-03-14",
+          "judgement": "The author presents it as exploration, so it is not recorded as \"for\". The statement is from March 2024.",
+          "isAuthor": true
+        },
+        {
+          "id": "riard",
+          "name": "Antoine Riard",
+          "handle": "ariard",
+          "stance": "against",
+          "summary": "Prefers gradual changes to dropping in a full replacement, and names BTCLisp and Simplicity as examples.",
+          "quote": "there is always a gap between the properties of those new Script machines and what is effectively needed to make second-layers secure",
+          "sourceId": "riard-gradual",
+          "date": "2025-06-29",
+          "judgement": "The objection is to full replacements as a class. The nearest alternative is against a part.",
+          "isAuthor": false
+        }
+      ]
+    },
+    {
+      "key": "regscript",
+      "name": "RegScript",
+      "by": "Jeremy Rubin",
+      "summary": "Add a second, register-based language as a leaf version of BIP 360 outputs, shaped around checking hash-based signatures.",
+      "cells": {
+        "machine": "Fifteen registers, with the witness read as a stream of bytes",
+        "repeat": "Counted loops and shared routines",
+        "tx": "Through a signature hash. A script rebuilds other fields from the witness",
+        "compute": "Every instruction is charged against a budget, and a block has its own limit on reserved work",
+        "memory": "Up to 520,000 bytes of declared regions",
+        "spec": "The author's drafts, no BIP number. Needs BIP 360",
+        "runs": "A C verifier and a browser playground"
+      },
+      "links": [
+        {
+          "label": "Draft",
+          "url": "https://github.com/JeremyRubin/regscript/blob/main/register-script.md"
+        },
+        {
+          "label": "Site and playground",
+          "url": "https://jeremyrubin.github.io/regscript/index.html"
+        },
+        {
+          "label": "Announcement",
+          "url": "https://gnusha.org/pi/bitcoindev/51d28938-a759-4d76-885c-c3c0959adc70n@googlegroups.com/"
+        }
+      ],
+      "positions": [
+        {
+          "id": "rubin",
+          "name": "Jeremy Rubin",
+          "handle": "JeremyRubin",
+          "stance": "for",
+          "summary": "Proposes RegScript so that new signature schemes, above all hash-based ones, can be written as programs.",
+          "quote": "makes it natural to express a wide variety of signature schemes, particularly PQ hash-based signatures, without requiring dedicated opcodes for each scheme",
+          "sourceId": "rubin-regscript",
+          "date": "2026-12-09",
+          "judgement": null,
+          "isAuthor": true
+        },
+        {
+          "id": "moonsettler",
+          "name": "moonsettler",
+          "handle": "moonsettler",
+          "stance": "for",
+          "summary": "Likes how the new language reads the witness as a byte stream and accounts for costs. Adds that GSR as a base is fine too.",
+          "quote": "directionally, I think this is the best possible way",
+          "sourceId": "moonsettler-reg",
+          "date": "2026-12-11",
+          "judgement": "\"Directionally\" makes this support for the approach, not for the draft as written. The nearest alternative is conditional.",
+          "isAuthor": false
+        }
+      ]
+    },
+    {
+      "key": "simplicity",
+      "name": "Simplicity",
+      "by": "Russell O'Connor and others at Blockstream",
+      "summary": "Replace the stack language with small typed functions whose cost can be worked out before a program runs, and whose behaviour can be proven.",
+      "cells": {
+        "machine": "Typed functions, with common ones run as native code (jets)",
+        "repeat": "No loops. A stored expression can be used in several places",
+        "tx": "Introspection functions",
+        "compute": "Worked out before the program runs, then charged to today's Tapscript budget",
+        "memory": "A bound known before the program runs",
+        "spec": "No BIP. Formal specification in its repository",
+        "runs": "Liquid, a sidechain"
+      },
+      "links": [
+        {
+          "label": "Repository",
+          "url": "https://github.com/BlockstreamResearch/simplicity"
+        },
+        {
+          "label": "Its budget",
+          "url": "https://gnusha.org/pi/bitcoindev/CAMZUoK=1B=LQxkhPsbx22wAFkgsKT20J-6+r-Pa0AAh9AMgo4g@mail.gmail.com/"
+        },
+        {
+          "label": "Design series",
+          "url": "https://delvingbitcoin.org/t/delving-simplicity-part-three-fundamental-ways-of-combining-computations/1902/1"
+        }
+      ],
+      "positions": [
+        {
+          "id": "riard",
+          "name": "Antoine Riard",
+          "handle": "ariard",
+          "stance": "against",
+          "summary": "Prefers gradual changes to dropping in a full replacement, and names BTCLisp and Simplicity as examples.",
+          "quote": "there is always a gap between the properties of those new Script machines and what is effectively needed to make second-layers secure",
+          "sourceId": "riard-gradual",
+          "date": "2025-06-29",
+          "judgement": "The objection is to full replacements as a class. The nearest alternative is against a part.",
+          "isAuthor": false
+        }
+      ]
+    }
+  ],
+  "settled": [
+    {
+      "point": "A more expressive Script needs a budget that covers all work, not only signature checks. The people quoted here disagree about its size, not about having one.",
+      "quotes": [
+        {
+          "quote": "This is conceptually the right approach when dealing with increasing variance in resource costs of opcodes",
+          "by": "Pieter Wuille",
+          "sourceId": "wuille-pq"
+        }
+      ]
+    },
+    {
+      "point": "New limits belong in new script versions. Restricting scripts that exist today is treated as a separate debate, because it could lock people out of their coins.",
+      "quotes": [
+        {
+          "quote": "Restricting existing script functionality is a different discussion, definitely, because it potentially confiscates coins.",
+          "by": "Anthony Towns",
+          "sourceId": "towns-target"
+        }
+      ]
+    },
+    {
+      "point": "Post-quantum signatures should not be cut into 520-byte pieces. One participant still names it as the quickest short-term route.",
+      "quotes": [
+        {
+          "quote": "chunking certainly isn't the way to go",
+          "by": "Olaoluwa Osuntokun",
+          "sourceId": "osuntokun-pq"
+        }
+      ]
+    }
+  ],
+  "open": [
+    {
+      "point": "How much should a script be able to express at all?",
+      "quotes": [
+        {
+          "quote": "I think the best approach is to make the bitcoin protocol as expressive as possible, while focussing on maintaining the security of the network",
+          "by": "Steven Roose",
+          "sourceId": "roose-expressive"
+        },
+        {
+          "quote": "it remains to be shown that more expressivity is both safe and desirable",
+          "by": "Antoine Poinsot and Greg Sanders",
+          "sourceId": "poinsot-stop"
+        }
+      ]
+    },
+    {
+      "point": "General building blocks, or an opcode for each job?",
+      "quotes": [
+        {
+          "quote": "I'm personally a bit skeptical of the dedicated opcode approach, given how fast things move here",
+          "by": "Anthony Towns",
+          "sourceId": "towns-opcode"
+        },
+        {
+          "quote": "this approach increases implementation complexity and broadens the risk surface",
+          "by": "Antoine Poinsot and Greg Sanders",
+          "sourceId": "poinsot-stop"
+        }
+      ]
+    },
+    {
+      "point": "Extend today's interpreter, or add a new one?",
+      "quotes": [
+        {
+          "quote": "my personal preference is to bite the bullet and build/use something from the ground up that people can actually reason about",
+          "by": "Greg Sanders",
+          "sourceId": "sanders-ground"
+        },
+        {
+          "quote": "For incremental features, keeping the new Script a strict superset of the old Script seems to me a better option.",
+          "by": "Salvatore Ingala",
+          "sourceId": "ingala-superset"
+        }
+      ]
+    },
+    {
+      "point": "Is the slowest block possible today the right target for validation time?",
+      "quotes": [
+        {
+          "quote": "Even if the worst case becomes common, we're still under 2 seconds for a modern machine, which seems reasonable.",
+          "by": "Rusty Russell",
+          "sourceId": "russell-speed"
+        },
+        {
+          "quote": "That seems too slow to me, fwiw (in an ideal world, anyway)",
+          "by": "Anthony Towns",
+          "sourceId": "towns-slow"
+        }
+      ]
+    },
+    {
+      "point": "Stack, registers or lists? The choice decides how easily a script can loop and keep track of its data.",
+      "quotes": [
+        {
+          "quote": "there are two things that as a language [bitcoin script] can't do well: looping and structured data.",
+          "by": "Anthony Towns",
+          "sourceId": "towns-wots"
+        }
+      ]
+    },
+    {
+      "point": "How should memory be bounded: one simple cap per input, or rules that let a node throw away code it has already run?",
+      "quotes": [
+        {
+          "quote": "For a script that executes from start to finish, the node can discard old instructions as it goes.",
+          "by": "Jeremy Rubin",
+          "sourceId": "rubin-memory"
+        },
+        {
+          "quote": "I don't think it's a good idea to have pages be part of consensus",
+          "by": "Julian Moik",
+          "sourceId": "moik-memory"
+        }
+      ]
+    },
+    {
+      "point": "Should scripts be compressed on chain, and when would that have to be decided?",
+      "quotes": [
+        {
+          "quote": "it becomes more expensive to do it as a TapLeaf version later on",
+          "by": "Jeremy Rubin",
+          "sourceId": "rubin-compress"
+        },
+        {
+          "quote": "everything should be costed for by a computational budget, including the decompression itself",
+          "by": "Julian Moik",
+          "sourceId": "moik-memory"
+        }
+      ]
+    },
+    {
+      "point": "Should larger post-quantum signatures come with a small fix now, or with a long-term design?",
+      "quotes": [
+        {
+          "quote": "The goal should be giving users and wallet developers an option to start adding a PQC branch in their outputs.",
+          "by": "Pieter Wuille",
+          "sourceId": "wuille-pq"
+        },
+        {
+          "quote": "I really hope some long term, forward looking solution will win out.",
+          "by": "moonsettler",
+          "sourceId": "moonsettler-long"
+        }
+      ]
+    }
+  ],
+  "walkthrough": {
+    "title": "One small job, six ways to write it",
+    "lead": "A hash-based signature is mostly one step done over and over: hash a value, then hash the result. Here the chain is 15 hashes long. The node does the same work every time. What changes is what gets written into the block, and what stops a script that asks for too much.",
+    "note": "Schematic. The boxes show the idea of each design, not exact code or sizes.",
+    "steps": [
+      {
+        "tag": "Today",
+        "title": "Write out every step",
+        "approach": "as-is",
+        "written": [
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256",
+          "SHA256"
+        ],
+        "stop": "The size of the script. Nothing counts the hashes.",
+        "text": "Script has no loop, so 15 hashes are 15 opcodes. The one-time signature that Anthony Towns worked through needs 67 such chains, and each value on the stack may hold at most 520 bytes.",
+        "runs": "chain"
+      },
+      {
+        "runs": "doubling",
+        "tag": "Why there are limits",
+        "title": "A few bytes can ask for a lot",
+        "approach": "as-is",
+        "written": [
+          "DUP",
+          "CAT",
+          "DUP",
+          "CAT",
+          "DUP",
+          "CAT",
+          "…"
+        ],
+        "stop": "In 2010, OP_CAT and other opcodes were switched off.",
+        "text": "DUP copies a value and CAT joins the two copies, so each pair doubles it. Thirty pairs turn one byte into a gigabyte. Any design that allows more has to answer this."
+      },
+      {
+        "tag": "Small opcode sets",
+        "title": "One opcode for the job",
+        "approach": "opcodes",
+        "written": [
+          "CHECK_CHAIN"
+        ],
+        "stop": "The cost of that one opcode, fixed in its BIP.",
+        "text": "A purpose-made opcode is short and easy to price. The next scheme needs the next opcode, and the next soft fork. The name here is made up for the example.",
+        "runs": "chain"
+      },
+      {
+        "tag": "GSR",
+        "title": "Store the steps once, count all work",
+        "approach": "gsr",
+        "written": [
+          "macro: SHA256 ×5",
+          "call",
+          "call",
+          "call"
+        ],
+        "stop": "A budget that every operation draws on, set by transaction weight.",
+        "text": "A macro is written once and expanded before the script runs, so the interpreter still sees a plain list of 15 hashes. Each one is charged.",
+        "runs": "chain"
+      },
+      {
+        "tag": "bll",
+        "title": "A function that calls itself",
+        "approach": "bll",
+        "written": [
+          "CHAIN n x =",
+          "if n = 0: x",
+          "else: SHA256 (CHAIN n−1 x)"
+        ],
+        "stop": "A meter on work and memory. The costs are not set yet.",
+        "text": "Lists and recursion replace the stack. The program is short, and how long it runs depends on its input.",
+        "runs": "chain"
+      },
+      {
+        "tag": "RegScript",
+        "title": "A loop with a fixed count",
+        "approach": "regscript",
+        "written": [
+          "REPEAT 15",
+          "HASH r1 ← r1"
+        ],
+        "stop": "A budget for every instruction, and a limit on work per block.",
+        "text": "The value stays in a named register and the loop body is stored once. RegScript also has a single instruction for a whole chain.",
+        "runs": "chain"
+      },
+      {
+        "tag": "Simplicity",
+        "title": "Build big steps from small ones",
+        "approach": "simplicity",
+        "written": [
+          "a = SHA256",
+          "b = a a",
+          "c = b b",
+          "d = c c",
+          "d c b a"
+        ],
+        "stop": "A cost worked out before the program runs.",
+        "text": "There is no loop. A stored expression can be used in several places: b hashes twice, c four times, d eight times. Together that is 8 + 4 + 2 + 1 = 15.",
+        "runs": "chain"
+      },
+      {
+        "tag": "Still open",
+        "title": "The same work, a different bill",
+        "approach": "",
+        "written": [],
+        "stop": "Whatever people agree a node should have to do.",
+        "text": "All these designs reach the same 15 hashes. They differ in who can add the next scheme, how much new machinery nodes have to trust, and how much work a block may ask for.",
+        "runs": "summary"
+      }
+    ]
+  },
+  "sources": [
+    {
+      "id": "russell-bips",
+      "title": "Submission of the varops budget and leaf 0xc2 BIPs",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/87ms0cu5ir.fsf@rustcorp.com.au/",
+      "author": "Rusty Russell",
+      "date": "2026-03-12",
+      "summary": "Submits BIP 440 and 441 for numbers and restates the calibration goal.",
+      "verifiedManually": null
+    },
+    {
+      "id": "russell-speed",
+      "title": "Rusty Russell on the worst case",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/benchmarking-bitcoin-script-evaluation-for-the-varops-budget-great-script-restoration/2094/15",
+      "author": "rustyrussell",
+      "date": "2026-01-26",
+      "summary": "Explains how operation costs were set and what a full budget takes to validate.",
+      "verifiedManually": null
+    },
+    {
+      "id": "moik-pq",
+      "title": "Julian Moik on signatures over 520 bytes",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128/4",
+      "author": "Julian",
+      "date": "2026-11-27",
+      "summary": "Suggests solving the limit through a cost budget, if need be with BIP 440 alone.",
+      "verifiedManually": null
+    },
+    {
+      "id": "moik-memory",
+      "title": "Julian Moik on memory limits",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/how-much-memory-should-bitcoin-validation-require/3974/2",
+      "author": "Julian",
+      "date": "2026-12-23",
+      "summary": "Answers Jeremy Rubin's questions on memory, with figures for three designs.",
+      "verifiedManually": null
+    },
+    {
+      "id": "towns-target",
+      "title": "Anthony Towns on the validation target",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/benchmarking-bitcoin-script-evaluation-for-the-varops-budget-great-script-restoration/2094/14",
+      "author": "ajtowns",
+      "date": "2025-12-18",
+      "summary": "Argues that matching today's worst case is not strict enough.",
+      "verifiedManually": null
+    },
+    {
+      "id": "towns-slow",
+      "title": "Anthony Towns on validation time",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/benchmarking-bitcoin-script-evaluation-for-the-varops-budget-great-script-restoration/2094/16",
+      "author": "ajtowns",
+      "date": "2026-01-26",
+      "summary": "Answers the 1.9 second figure for a block of signature checks.",
+      "verifiedManually": null
+    },
+    {
+      "id": "towns-ctv",
+      "title": "Anthony Towns on CTV and CSFS",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/ctv-csfs-can-we-reach-consensus-on-a-first-step-towards-covenants/1509/14",
+      "author": "ajtowns",
+      "date": "2025-03-12",
+      "summary": "Reviews the claimed uses and prefers a simplified TXHASH.",
+      "verifiedManually": null
+    },
+    {
+      "id": "towns-opcode",
+      "title": "Anthony Towns on dedicated opcodes",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/aeAfnufGvf1pG85h@erisian.com.au/",
+      "author": "Anthony Towns",
+      "date": "2026-04-15",
+      "summary": "On whether a post-quantum scheme should get its own opcode.",
+      "verifiedManually": null
+    },
+    {
+      "id": "towns-lisp",
+      "title": "BTC Lisp as an alternative to Script",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/btc-lisp-as-an-alternative-to-script/682/1",
+      "author": "ajtowns",
+      "date": "2024-03-14",
+      "summary": "Sketches a Lisp as a new leaf version, with scope and open costs.",
+      "verifiedManually": null
+    },
+    {
+      "id": "towns-wots",
+      "title": "Winternitz signatures in Lisp and in GSR",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/winternitz-one-time-signatures-contrasting-between-lisp-and-script/1255/1",
+      "author": "ajtowns",
+      "date": "2024-11-13",
+      "summary": "Compares one hash-based verifier in both languages.",
+      "verifiedManually": null
+    },
+    {
+      "id": "sanders-target",
+      "title": "Greg Sanders on the budget's target",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/benchmarking-bitcoin-script-evaluation-for-the-varops-budget-great-script-restoration/2094/7",
+      "author": "instagibbs",
+      "date": "2025-11-14",
+      "summary": "Asks for a budget set to the worst case one would accept.",
+      "verifiedManually": null
+    },
+    {
+      "id": "sanders-ground",
+      "title": "Greg Sanders on longer-term directions",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/ctv-csfs-can-we-reach-consensus-on-a-first-step-towards-covenants/1509/7",
+      "author": "instagibbs",
+      "date": "2025-03-11",
+      "summary": "Prefers a ground-up design later and calls CTV with CSFS an improvement for now.",
+      "verifiedManually": null
+    },
+    {
+      "id": "wuille-pq",
+      "title": "Pieter Wuille on scope for a post-quantum change",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128/7",
+      "author": "sipa",
+      "date": "2026-12-01",
+      "summary": "Separates a small near-term change from longer-term Script work.",
+      "verifiedManually": null
+    },
+    {
+      "id": "rubin-regscript",
+      "title": "RegScript: Flexible PQ Script Successor",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/51d28938-a759-4d76-885c-c3c0959adc70n@googlegroups.com/",
+      "author": "Jeremy Rubin",
+      "date": "2026-12-09",
+      "summary": "Announces RegScript.",
+      "verifiedManually": null
+    },
+    {
+      "id": "rubin-compress",
+      "title": "Hash-Committed Program Compression for P2MR",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/5db93e04-9559-4f89-a56e-ea5bd818f8dcn@googlegroups.com/",
+      "author": "Jeremy Rubin",
+      "date": "2026-12-11",
+      "summary": "Proposes optional script compression in BIP 360 outputs.",
+      "verifiedManually": null
+    },
+    {
+      "id": "rubin-memory",
+      "title": "How much memory should Bitcoin validation require?",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/how-much-memory-should-bitcoin-validation-require/3974/1",
+      "author": "JeremyRubin",
+      "date": "2026-12-23",
+      "summary": "Asks which memory and decoding limits a script should have.",
+      "verifiedManually": null
+    },
+    {
+      "id": "moonsettler-reg",
+      "title": "moonsettler on RegScript",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128/18",
+      "author": "moonsettler",
+      "date": "2026-12-11",
+      "summary": "Points to RegScript in the thread on large stack elements.",
+      "verifiedManually": null
+    },
+    {
+      "id": "moonsettler-long",
+      "title": "moonsettler on long-term solutions",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128/21",
+      "author": "moonsettler",
+      "date": "2026-12-11",
+      "summary": "Clarifies the earlier post and hopes for a long-term solution.",
+      "verifiedManually": null
+    },
+    {
+      "id": "osuntokun-pq",
+      "title": "Olaoluwa Osuntokun on Script and larger signatures",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/handling-pq-signatures-on-the-stack/3128/9",
+      "author": "roasbeef",
+      "date": "2026-12-05",
+      "summary": "Rejects chunking and welcomes an isolated signature stack.",
+      "verifiedManually": null
+    },
+    {
+      "id": "poinsot-stop",
+      "title": "What's a good stopping point?",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/F5vsDVNGXP_hmCvp4kFnptFLBCXOoRxWk9d05kSInq_kXj0ePqVAJGADkBFJxYIGkjk8Pw1gzBonTivH6WUUb4f6mwNCmJIwdXBMrjjQ0lI=@protonmail.com/",
+      "author": "Antoine Poinsot and Greg Sanders",
+      "date": "2025-06-23",
+      "summary": "Makes the case for two small capabilities and weighs the alternatives.",
+      "verifiedManually": null
+    },
+    {
+      "id": "corallo-stop",
+      "title": "Matt Corallo on a good stopping point",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/8a9a2299-ab4b-45a4-8b9d-95798e6bb62a@mattcorallo.com/",
+      "author": "Matt Corallo",
+      "date": "2025-06-24",
+      "summary": "Argues for fuller transaction introspection.",
+      "verifiedManually": null
+    },
+    {
+      "id": "heilman-cat",
+      "title": "Ethan Heilman on OP_CAT and a Script replacement",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/CAEM=y+VGE1SbuApOx0Y0jnAYrd-eu_kWFbQf+EHEHyv7seeGGw@mail.gmail.com/",
+      "author": "Ethan Heilman",
+      "date": "2025-06-25",
+      "summary": "Argues that a small opcode would inform a later replacement.",
+      "verifiedManually": null
+    },
+    {
+      "id": "riard-gradual",
+      "title": "Antoine Riard on gradual change",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/fc065dd1-b151-4710-8d5a-5ed1ad54e0ccn@googlegroups.com/",
+      "author": "Antoine Riard",
+      "date": "2025-06-29",
+      "summary": "Prefers gradual changes to a full Script replacement.",
+      "verifiedManually": null
+    },
+    {
+      "id": "obeirne-letter",
+      "title": "CTV + CSFS: a letter",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/a86c2737-db79-4f54-9c1d-51beeb765163n@googlegroups.com/",
+      "author": "James O'Beirne",
+      "date": "2025-06-09",
+      "summary": "Open letter asking for review and activation of BIP 119 and BIP 348.",
+      "verifiedManually": null
+    },
+    {
+      "id": "roose-expressive",
+      "title": "Steven Roose on a first step",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/ctv-csfs-can-we-reach-consensus-on-a-first-step-towards-covenants/1509/1",
+      "author": "stevenroose",
+      "date": "2025-03-11",
+      "summary": "Proposes CTV with CSFS as a first step towards a more expressive Script.",
+      "verifiedManually": null
+    },
+    {
+      "id": "roose-bundle",
+      "title": "Steven Roose on the TEMPLATEHASH bundle",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/ctv-csfs-can-we-reach-consensus-on-a-first-step-towards-covenants/1509/85",
+      "author": "stevenroose",
+      "date": "2025-07-14",
+      "summary": "Explains the move from CTV to TEMPLATEHASH with CSFS and INTERNALKEY.",
+      "verifiedManually": null
+    },
+    {
+      "id": "fiatjaf-cost",
+      "title": "fiatjaf on not changing anything",
+      "kind": "mailing-list",
+      "url": "https://gnusha.org/pi/bitcoindev/a1859d47-59f9-42ea-832a-ae03db33738en@googlegroups.com/",
+      "author": "fiatjaf",
+      "date": "2025-06-21",
+      "summary": "Lists constructions that were not built for lack of a soft fork.",
+      "verifiedManually": null
+    },
+    {
+      "id": "ingala-superset",
+      "title": "Salvatore Ingala on new Script versions",
+      "kind": "delving",
+      "url": "https://delvingbitcoin.org/t/separate-leaf-types-for-ecc-and-pqc-scripts/3288/21",
+      "author": "salvatoshi",
+      "date": "2026-12-10",
+      "summary": "Prefers a superset of today's Script for incremental features.",
+      "verifiedManually": null
+    }
+  ],
+  "gaps": [
+    "No one was found yet who argues in their own words for leaving Script as it is. That says something about this search, not about how many people hold the view.",
+    "No statement by the designers of Simplicity was found yet that asks for it on Bitcoin mainnet, so none is recorded.",
+    "Salvatore Ingala (CCV), Olaoluwa Osuntokun and Russell O'Connor are quoted on single questions, but not yet placed under an approach.",
+    "Posts on X, podcasts and conference talks have not been searched."
+  ],
+  "compiled": {
+    "by": "claude-opus-5-6",
+    "date": "2026-12-23",
+    "reviewedBy": null,
+    "quotesCheckedAt": "2026-12-23"
+  }
+}

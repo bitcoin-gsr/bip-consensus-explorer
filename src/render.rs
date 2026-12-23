@@ -4,15 +4,15 @@
 use std::{collections::HashMap, fmt::Write};
 
 use crate::{
-    model::{
-        Approach, BipIndexEntry, Brief, Compiled, DIMENSIONS, Debate, GROUPS, Point, Position,
-        Source, Stance,
-    },
+    debate,
+    model::{BipIndexEntry, Brief, Compiled, DIMENSIONS, GROUPS, Point, Position, Source, Stance},
     site::Site,
 };
 
 const STYLES: &str = include_str!("../static/styles.css");
 const SCRIPT: &str = include_str!("../static/index.js");
+const DEBATE_STYLES: &str = include_str!("../static/debate.css");
+const DEBATE_SCRIPT: &str = include_str!("../static/debate.js");
 
 pub struct Page {
     /// Path below the site root, for example `bips/441/index.html`.
@@ -28,7 +28,6 @@ pub fn pages(site: &Site) -> Vec<Page> {
         body,
     };
     let mut pages = vec![
-        html("index.html".to_string(), render_home(site)),
         html("about/index.html".to_string(), render_about(site)),
         html("404.html".to_string(), render_not_found(site)),
         Page {
@@ -42,16 +41,30 @@ pub fn pages(site: &Site) -> Vec<Page> {
             body: SCRIPT.to_string(),
         },
     ];
+    // The first debate is the main page; the BIP index moves below it.
+    match site.debates.first() {
+        Some(main) => {
+            pages.push(html("index.html".to_string(), debate::render(site, main, "")));
+            pages.push(html("bips/index.html".to_string(), render_home(site, "../")));
+            for (path, content_type, body) in [
+                ("assets/debate.css", "text/css; charset=utf-8", DEBATE_STYLES),
+                ("assets/debate.js", "text/javascript; charset=utf-8", DEBATE_SCRIPT),
+            ] {
+                pages.push(Page { path: path.to_string(), content_type, body: body.to_string() });
+            }
+        }
+        None => pages.push(html("index.html".to_string(), render_home(site, ""))),
+    }
     for brief in &site.briefs {
         pages.push(html(
             format!("{}index.html", brief.path()),
             render_brief(site, brief),
         ));
     }
-    for debate in &site.debates {
+    for other in site.debates.iter().skip(1) {
         pages.push(html(
-            format!("debates/{}/index.html", debate.slug),
-            render_debate(site, debate),
+            format!("debates/{}/index.html", other.slug),
+            debate::render(site, other, "../../"),
         ));
     }
     pages
@@ -67,24 +80,6 @@ pub fn tally(positions: &[&Position]) -> [usize; 5] {
         counts[position.stance as usize] += 1;
     }
     counts
-}
-
-/// Each person's latest position across the briefs an approach counts.
-pub fn approach_positions<'a>(site: &'a Site, approach: &Approach) -> Vec<(&'a Brief, &'a Position)> {
-    let mut latest: HashMap<&str, (&Brief, &Position)> = HashMap::new();
-    for brief in approach.briefs.iter().filter_map(|slug| site.brief(slug)) {
-        for position in &brief.positions {
-            match latest.get(position.id.as_str()) {
-                Some((_, held)) if held.date >= position.date => {}
-                _ => {
-                    latest.insert(&position.id, (brief, position));
-                }
-            }
-        }
-    }
-    let mut people: Vec<_> = latest.into_values().collect();
-    people.sort_by(|a, b| (a.1.stance as usize, &a.1.id).cmp(&(b.1.stance as usize, &b.1.id)));
-    people
 }
 
 fn stance_bar(output: &mut String, counts: [usize; 5]) {
@@ -208,7 +203,7 @@ fn citations(output: &mut String, ids: &[String], sources: &HashMap<&str, &Sourc
     output.push_str("</p>");
 }
 
-fn source_map(sources: &[Source]) -> HashMap<&str, &Source> {
+pub fn source_map(sources: &[Source]) -> HashMap<&str, &Source> {
     sources.iter().map(|source| (source.id.as_str(), source)).collect()
 }
 
@@ -253,8 +248,7 @@ fn correction_sentence(site: &Site) -> String {
 
 // --------------------------------------------------------------------- home
 
-fn render_home(site: &Site) -> String {
-    let root = "";
+fn render_home(site: &Site, root: &str) -> String {
     let mut body = String::new();
     write!(
         body,
@@ -268,30 +262,6 @@ fn render_home(site: &Site) -> String {
     )
     .unwrap();
 
-    for debate in &site.debates {
-        write!(
-            body,
-            r#"<section class="card debate-card"><p class="kicker">Debate</p><h2><a href="debates/{}/">{}</a></h2><p>{}</p><div class="approach-bars">"#,
-            esc(&debate.slug),
-            esc(&debate.title),
-            esc(&debate.question)
-        )
-        .unwrap();
-        for approach in &debate.approaches {
-            let people = approach_positions(site, approach);
-            let positions: Vec<_> = people.iter().map(|(_, position)| *position).collect();
-            write!(body, r#"<div><h3>{}</h3>"#, esc(&approach.name)).unwrap();
-            stance_bar(&mut body, tally(&positions));
-            body.push_str("</div>");
-        }
-        write!(
-            body,
-            r#"</div><p><a class="more" href="debates/{}/">Compare the approaches →</a></p></section>"#,
-            esc(&debate.slug)
-        )
-        .unwrap();
-    }
-
     body.push_str(r#"<section id="proposals"><h2>Proposals with a research brief</h2><p class="muted">Bars count people with a sourced statement, by their latest position. A proposal's authors are not counted.</p>"#);
     legend(&mut body);
     body.push_str(r#"<div class="table-wrap"><table class="compare"><thead><tr><th>Proposal</th><th>How far along</th><th>Where people stand</th><th>Compiled</th></tr></thead><tbody>"#);
@@ -304,7 +274,7 @@ fn render_home(site: &Site) -> String {
         for brief in briefs {
             write!(
                 body,
-                r#"<tr><td><a class="row-title" href="{}"><span class="mono">{}</span> {}</a><small>{}</small></td><td class="stage">"#,
+                r#"<tr><td><a class="row-title" href="{root}{}"><span class="mono">{}</span> {}</a><small>{}</small></td><td class="stage">"#,
                 esc(&brief.path()),
                 esc(&brief.short_name()),
                 esc(&brief.title),
@@ -343,9 +313,10 @@ fn render_home(site: &Site) -> String {
     )
     .unwrap();
     for bip in consensus {
-        bip_row(&mut body, bip, site.brief_for_bip(bip.number));
+        bip_row(&mut body, root, bip, site.brief_for_bip(bip.number));
     }
-    body.push_str(r#"</div><p class="empty-state" id="empty-state" hidden>No BIPs match these filters.</p></section><script src="assets/index.js" defer></script>"#);
+    body.push_str(r#"</div><p class="empty-state" id="empty-state" hidden>No BIPs match these filters.</p></section><script src=""#);
+    write!(body, r#"{root}assets/index.js" defer></script>"#).unwrap();
 
     document(site, root, &site.config.name, &body)
 }
@@ -354,10 +325,10 @@ fn is_consensus_fork(layer: &str) -> bool {
     layer.eq_ignore_ascii_case("Consensus (soft fork)") || layer.eq_ignore_ascii_case("Consensus (hard fork)")
 }
 
-fn bip_row(output: &mut String, bip: &BipIndexEntry, brief: Option<&Brief>) {
+fn bip_row(output: &mut String, root: &str, bip: &BipIndexEntry, brief: Option<&Brief>) {
     let search = format!("{} {} {}", bip.number, bip.title, bip.owner).to_lowercase();
     let (href, external, note) = match brief {
-        Some(brief) => (brief.path(), "", "brief"),
+        Some(brief) => (format!("{root}{}", brief.path()), "", "brief"),
         None => (bip.github_url.clone().unwrap_or_default(), r#" rel="noopener""#, "BIP text ↗"),
     };
     write!(
@@ -592,95 +563,6 @@ fn arguments(output: &mut String, items: &[crate::model::Argument], brief: &Brie
 
 // ------------------------------------------------------------------- debate
 
-fn render_debate(site: &Site, debate: &Debate) -> String {
-    let root = "../../";
-    let sources = source_map(&debate.sources);
-    let mut body = String::new();
-    write!(
-        body,
-        r#"<article class="debate"><header class="brief-header"><p class="kicker">Debate · updated {}</p><h1>{}</h1><p class="lead">{}</p>{}</header>"#,
-        esc(&debate.compiled.date),
-        esc(&debate.title),
-        esc(&debate.question),
-        disclosure(site, root, true)
-    )
-    .unwrap();
-
-    body.push_str(r#"<section><h2>Compare the approaches</h2><div class="table-wrap"><table class="compare"><thead><tr><th>Approach</th>"#);
-    for column in &debate.columns {
-        write!(body, "<th>{}</th>", esc(&column.label)).unwrap();
-    }
-    body.push_str("<th>Where people stand</th></tr></thead><tbody>");
-    let mut people_rows = String::new();
-    for approach in &debate.approaches {
-        let main = approach.briefs.first().and_then(|slug| site.brief(slug));
-        let href = main.map(|brief| format!("{root}{}", brief.path())).unwrap_or_default();
-        write!(
-            body,
-            r#"<tr><td><a class="row-title" href="{}">{}</a><small>{}</small></td>"#,
-            esc(&href),
-            esc(&approach.name),
-            esc(&approach.by)
-        )
-        .unwrap();
-        for column in &debate.columns {
-            write!(body, "<td>{}</td>", esc(approach.cells.get(&column.key).map(String::as_str).unwrap_or(""))).unwrap();
-        }
-        let people = approach_positions(site, approach);
-        let positions: Vec<_> = people.iter().map(|(_, position)| *position).collect();
-        body.push_str("<td>");
-        stance_bar(&mut body, tally(&positions));
-        body.push_str("</td></tr>");
-
-        write!(people_rows, r#"<div class="approach-row"><h3><a href="{}">{}</a></h3><div class="dots">"#, esc(&href), esc(&approach.name)).unwrap();
-        if people.is_empty() {
-            people_rows.push_str(r#"<span class="muted">No one yet</span>"#);
-        }
-        for (brief, position) in &people {
-            dot(&mut people_rows, position, &format!("{root}{}#p-{}", brief.path(), position.id));
-        }
-        people_rows.push_str(r#"</div><p class="approach-links">"#);
-        for slug in approach.briefs.iter().chain(&approach.related) {
-            if let Some(brief) = site.brief(slug) {
-                write!(people_rows, r#"<a href="{root}{}">{}</a>"#, esc(&brief.path()), esc(&brief_link_name(brief))).unwrap();
-            }
-        }
-        people_rows.push_str("</p></div>");
-    }
-    body.push_str("</tbody></table></div></section>");
-
-    body.push_str(r#"<section><h2>The discussion so far</h2><div class="two">"#);
-    points(&mut body, "Settled, so far", "settled", &debate.settled, &sources, "Nothing the sources show as settled.");
-    points(&mut body, "Still open", "open", &debate.open, &sources, "No open points recorded.");
-    body.push_str("</div></section>");
-
-    body.push_str(r#"<section><h2>Where people stand</h2><p class="muted">One circle per person, by their latest sourced position on each approach. Follow a circle to their words. A person appears under an approach only if they made a statement about it.</p>"#);
-    body.push_str(&people_rows);
-    legend(&mut body);
-    body.push_str("</section>");
-
-    write!(body, r#"<section><h2>Background</h2><p>{}</p></section>"#, esc(&debate.background)).unwrap();
-    if !debate.sources.is_empty() {
-        body.push_str(r#"<section class="sources"><h2>Sources</h2><ol>"#);
-        for source in &debate.sources {
-            source_item(&mut body, source);
-        }
-        body.push_str("</ol></section>");
-    }
-    compiled_note(&mut body, site, root, &debate.compiled);
-    body.push_str("</article>");
-    document(site, root, &debate.title, &body)
-}
-
-fn brief_link_name(brief: &Brief) -> String {
-    match brief.bip {
-        Some(number) => format!("BIP {number}"),
-        None => brief.title.clone(),
-    }
-}
-
-// -------------------------------------------------------------------- about
-
 fn render_about(site: &Site) -> String {
     let root = "../";
     let config = &site.config;
@@ -748,19 +630,18 @@ fn document(site: &Site, root: &str, title: &str, body: &str) -> String {
     let name = esc(&config.name);
     let full_title = if title == config.name { name.clone() } else { format!("{} · {name}", esc(title)) };
     let home = if root.is_empty() { "./" } else { root };
-    let debate_link = site
-        .debates
-        .first()
-        .map(|debate| format!(r#"<a href="{root}debates/{}/">Debate</a>"#, esc(&debate.slug)))
-        .unwrap_or_default();
+    let (index, debate_link) = match site.debates.first() {
+        Some(_) => (format!("{root}bips/"), format!(r#"<a href="{home}">Debate</a>"#)),
+        None => (home.to_string(), String::new()),
+    };
     format!(
-        r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Where named Bitcoin developers stand on consensus proposals, each stance linked to its source."><title>{full_title}</title><link rel="stylesheet" href="{root}assets/styles.css"></head><body><header class="site-header"><a class="brand" href="{home}">{name}</a><nav><a href="{home}#proposals">Proposals</a>{debate_link}<a href="{root}about/">About</a></nav></header><main>{body}</main><footer><p>Run by {operator}, {role}. Compiled by a model from public posts; stances are this site's reading of the linked sources, not votes.</p><p><a href="{root}about/">About and corrections</a></p></footer></body></html>"##,
+        r##"<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Where named Bitcoin developers stand on consensus proposals, each stance linked to its source."><title>{full_title}</title><link rel="stylesheet" href="{root}assets/styles.css"></head><body><header class="site-header"><a class="brand" href="{home}">{name}</a><nav><a href="{index}#proposals">Proposals</a>{debate_link}<a href="{root}about/">About</a></nav></header><main>{body}</main><footer><p>Run by {operator}, {role}. Compiled by a model from public posts; stances are this site's reading of the linked sources, not votes.</p><p><a href="{root}about/">About and corrections</a></p></footer></body></html>"##,
         operator = esc(&config.operator_name),
         role = esc(&config.operator_role),
     )
 }
 
-fn plural(count: usize, one: &str, many: &str) -> String {
+pub fn plural(count: usize, one: &str, many: &str) -> String {
     format!("{count} {}", if count == 1 { one } else { many })
 }
 

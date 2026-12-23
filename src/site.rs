@@ -54,13 +54,6 @@ impl Site {
             if let Err(found) = validate_debate(debate) {
                 errors.extend(found.into_iter().map(|e| format!("{}: {e}", debate.slug)));
             }
-            for approach in &debate.approaches {
-                for slug in approach.briefs.iter().chain(&approach.related) {
-                    if !slugs.contains(slug) {
-                        errors.push(format!("{}: approach {:?} names unknown brief {slug}", debate.slug, approach.name));
-                    }
-                }
-            }
         }
         if !errors.is_empty() {
             return Err(errors.join("\n"));

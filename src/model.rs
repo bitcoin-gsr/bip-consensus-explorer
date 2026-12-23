@@ -282,18 +282,81 @@ pub struct Column {
     pub label: String,
 }
 
+/// One way to look at the comparison table: a named group of columns.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct View {
+    pub key: String,
+    pub label: String,
+    pub note: String,
+    pub columns: Vec<Column>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Link {
+    pub label: String,
+    pub url: String,
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Approach {
+    pub key: String,
     pub name: String,
     pub by: String,
-    /// Briefs whose positions count for this approach; the first is the main page.
-    pub briefs: Vec<String>,
-    /// Related briefs that are linked but whose positions are not counted.
-    #[serde(default)]
-    pub related: Vec<String>,
-    /// One cell per debate column key.
+    pub summary: String,
+    /// One cell per column key, over all views.
     pub cells: std::collections::BTreeMap<String, String>,
+    pub links: Vec<Link>,
+    /// One entry per person: their latest position on this approach.
+    pub positions: Vec<Position>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Quote {
+    pub quote: String,
+    pub by: String,
+    pub source_id: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DebatePoint {
+    pub point: String,
+    pub quotes: Vec<Quote>,
+}
+
+/// What the node's side of a walkthrough step shows.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum Runs {
+    Chain,
+    Doubling,
+    Summary,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Step {
+    pub tag: String,
+    pub title: String,
+    /// Key of the approach the step belongs to, or empty.
+    pub approach: String,
+    pub text: String,
+    pub written: Vec<String>,
+    pub runs: Runs,
+    pub stop: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Walkthrough {
+    pub title: String,
+    pub lead: String,
+    pub note: String,
+    pub steps: Vec<Step>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -302,11 +365,15 @@ pub struct Debate {
     pub slug: String,
     pub title: String,
     pub question: String,
+    /// How finished the page is, shown at the top.
+    pub stage: Option<String>,
     pub background: String,
-    pub columns: Vec<Column>,
+    pub views: Vec<View>,
     pub approaches: Vec<Approach>,
-    pub settled: Vec<Point>,
-    pub open: Vec<Point>,
+    pub settled: Vec<DebatePoint>,
+    pub open: Vec<DebatePoint>,
+    pub walkthrough: Option<Walkthrough>,
     pub sources: Vec<Source>,
+    pub gaps: Vec<String>,
     pub compiled: Compiled,
 }

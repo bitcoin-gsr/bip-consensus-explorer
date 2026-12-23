@@ -1,5 +1,14 @@
 # Research guide
 
+The main page is one debate, stored as `src/data/debates/script-upgrade.json`. It is edited in place and follows the source and position rules below. In that file each approach carries its own `positions` (same fields as in a brief, dated like their source), `settled` and `open` points carry a list of `quotes`, and `gaps` says what was looked for and not found. After an edit:
+
+```sh
+scripts/check_quotes.py --stamp src/data/debates/script-upgrade.json
+cargo test
+```
+
+The rest of this guide describes briefs on single proposals, which are secondary for now.
+
 How a research brief for this site is compiled, by any agent (Claude Code, Codex or a person). The site shows where named people stand on Bitcoin consensus proposals. A wrong or loosely paraphrased attribution misrepresents a real person, so the rules below are strict and the tooling enforces what it can.
 
 ## Output

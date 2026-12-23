@@ -1,6 +1,6 @@
 # BIP Consensus Explorer
 
-A small Rust site that shows where named people stand on changes to Bitcoin's consensus rules, in their own words, with a link to every quote. Its main page is planned to be one question: should Bitcoin Script be upgraded, and how? That page is being written; until it lands, this repository holds the code and an index of consensus-layer BIPs, without research content.
+A small Rust site that shows where named people stand on changes to Bitcoin's consensus rules, in their own words, with a link to every quote. Its main page is one question: should Bitcoin Script be upgraded, and how? It compares six approaches and lists what is settled, what is open and who said what. The page is a first draft: it covers 14 people and no person has reviewed it yet. An index of consensus-layer BIPs sits under `bips/`.
 
 Run by Julian Moik, who co-authors BIP 440 and BIP 441 (GSR) with Rusty Russell. GSR is one of the approaches the site compares.
 
@@ -21,7 +21,7 @@ scripts/check_quotes.py <file.json>        # compares quotes with the linked pos
 
 ## Data
 
-`research/GUIDE.md` has the rules and the schema. In short: a position needs the person's own public words, an exact quote of at most 25 words and a link to the single post. Authorship, review or taking part in a thread is not a position. There are no scores, percentages or forecasts.
+The main page is `src/data/debates/script-upgrade.json`. `research/GUIDE.md` has the rules and the schema. In short: a position needs the person's own public words, an exact quote of at most 25 words and a link to the single post. Authorship, review or taking part in a thread is not a position. There are no scores, percentages or forecasts.
 
 `cargo run --bin sync_bips` refreshes the BIP index.
 

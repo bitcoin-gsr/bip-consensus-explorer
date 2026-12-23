@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use chrono::NaiveDate;
 use url::Url;
 
-use crate::model::{Brief, Compiled, DIMENSIONS, Debate, GROUPS, Point, Source};
+use crate::model::{Brief, Compiled, DIMENSIONS, Debate, GROUPS, Point, Position, Source};
 
 /// Hosts whose posts can establish what a named person said.
 pub const ATTRIBUTION_DOMAINS: &[&str] = &[
@@ -61,22 +61,8 @@ pub fn validate_brief(brief: &Brief) -> Result<(), Vec<String>> {
         check_ids(&label, &evidence.source_ids, &sources, &mut errors);
     }
 
-    let mut position_ids = HashSet::new();
-    for position in &brief.positions {
-        let label = format!("position {}", position.id);
-        if !is_slug(&position.id) || !position_ids.insert(position.id.as_str()) {
-            errors.push(format!("{label}: id is malformed or duplicated"));
-        }
-        if position.name.trim().is_empty() {
-            errors.push(format!("{label}: name is empty"));
-        }
-        check_text(&format!("{label} summary"), &position.summary, 500, &mut errors);
-        check_quote(&label, &position.quote, &position.source_id, &sources, &mut errors);
-        check_date(&label, &position.date, &mut errors);
-        if position.judgement.as_deref().is_some_and(|note| note.trim().is_empty()) {
-            errors.push(format!("{label}: judgement must be a sentence or null"));
-        }
-    }
+    validate_positions("", &brief.positions, &sources, &mut errors);
+    let position_ids: HashSet<_> = brief.positions.iter().map(|position| position.id.as_str()).collect();
 
     validate_points(&brief.settled, &brief.open, &sources, &mut errors);
 
@@ -118,20 +104,77 @@ pub fn validate_debate(debate: &Debate) -> Result<(), Vec<String>> {
     }
     check_text("question", &debate.question, 400, &mut errors);
     check_text("background", &debate.background, 1500, &mut errors);
+    if let Some(stage) = &debate.stage {
+        check_text("stage", stage, 300, &mut errors);
+    }
+    let columns: Vec<_> = debate.views.iter().flat_map(|view| &view.columns).map(|column| column.key.as_str()).collect();
+    let mut keys = HashSet::new();
     for approach in &debate.approaches {
-        if approach.briefs.is_empty() {
-            errors.push(format!("approach {:?} names no brief", approach.name));
+        let name = &approach.name;
+        if !is_slug(&approach.key) || !keys.insert(approach.key.as_str()) {
+            errors.push(format!("approach {name:?}: key is malformed or duplicated"));
         }
-        for column in &debate.columns {
-            match approach.cells.get(&column.key) {
-                Some(cell) => check_text(&format!("{} {}", approach.name, column.key), cell, 300, &mut errors),
-                None => errors.push(format!("approach {:?} has no cell {:?}", approach.name, column.key)),
+        check_text(&format!("{name} summary"), &approach.summary, 400, &mut errors);
+        for column in &columns {
+            match approach.cells.get(*column) {
+                Some(cell) => check_text(&format!("{name} {column}"), cell, 200, &mut errors),
+                None => errors.push(format!("approach {name:?} has no cell {column:?}")),
+            }
+        }
+        for link in &approach.links {
+            if !link.url.starts_with("https://") {
+                errors.push(format!("{name}: link {:?} must be an https URL", link.label));
+            }
+        }
+        validate_positions(&format!("{name}: "), &approach.positions, &sources, &mut errors);
+        for position in &approach.positions {
+            if sources.get(position.source_id.as_str()).is_some_and(|source| source.date.as_deref() != Some(position.date.as_str())) {
+                errors.push(format!("{name}: position {} is not dated like its source", position.id));
             }
         }
     }
-    validate_points(&debate.settled, &debate.open, &sources, &mut errors);
+    for (kind, points, minimum) in [("settled", &debate.settled, 1), ("open", &debate.open, 0)] {
+        for (index, point) in points.iter().enumerate() {
+            let label = format!("{kind}[{index}]");
+            check_text(&label, &point.point, 300, &mut errors);
+            if point.quotes.len() < minimum {
+                errors.push(format!("{label} needs a sourced quote"));
+            }
+            for quote in &point.quotes {
+                if quote.by.trim().is_empty() {
+                    errors.push(format!("{label}: quote names no one"));
+                }
+                check_quote(&label, &quote.quote, &quote.source_id, &sources, &mut errors);
+            }
+        }
+    }
+    for step in debate.walkthrough.iter().flat_map(|walk| &walk.steps) {
+        check_text(&format!("step {:?}", step.title), &step.text, 400, &mut errors);
+        if !step.approach.is_empty() && !keys.contains(step.approach.as_str()) {
+            errors.push(format!("step {:?} names unknown approach {:?}", step.title, step.approach));
+        }
+    }
     validate_compiled(&debate.compiled, &mut errors);
     if errors.is_empty() { Ok(()) } else { Err(errors) }
+}
+
+fn validate_positions(owner: &str, positions: &[Position], sources: &HashMap<&str, &Source>, errors: &mut Vec<String>) {
+    let mut position_ids = HashSet::new();
+    for position in positions {
+        let label = format!("{owner}position {}", position.id);
+        if !is_slug(&position.id) || !position_ids.insert(position.id.as_str()) {
+            errors.push(format!("{label}: id is malformed or duplicated"));
+        }
+        if position.name.trim().is_empty() {
+            errors.push(format!("{label}: name is empty"));
+        }
+        check_text(&format!("{label} summary"), &position.summary, 500, errors);
+        check_quote(&label, &position.quote, &position.source_id, sources, errors);
+        check_date(&label, &position.date, errors);
+        if position.judgement.as_deref().is_some_and(|note| note.trim().is_empty()) {
+            errors.push(format!("{label}: judgement must be a sentence or null"));
+        }
+    }
 }
 
 fn validate_sources<'a>(sources: &'a [Source], errors: &mut Vec<String>) -> HashMap<&'a str, &'a Source> {

@@ -143,10 +143,13 @@ def quotes_in(data):
     """Yield (label, quote, source id) for every quote in a brief or debate."""
     for position in data.get("positions", []):
         yield f"position {position.get('id')}", position.get("quote"), position.get("sourceId")
+    for approach in data.get("approaches", []):
+        for position in approach.get("positions", []):
+            yield f"{approach.get('key')}: {position.get('id')}", position.get("quote"), position.get("sourceId")
     for key in ("settled", "open"):
         for index, item in enumerate(data.get(key, [])):
-            if item.get("quote"):
-                yield f"{key}[{index}]", item["quote"], item.get("sourceId")
+            for quote in item.get("quotes", [item] if item.get("quote") else []):
+                yield f"{key}[{index}]", quote.get("quote"), quote.get("sourceId")
 
 
 def check_file(path, stamp, refresh):
